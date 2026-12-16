@@ -214,6 +214,8 @@ const LEFT_OUT = [
     "REPORT_SAVE_LOCATION",
     "ORG_CONSTITUTION_EDIT",
     "EDI_ADMIN",
+    // the Feedback app's triage and administration (the feedback component), no Marble screen
+    "FEEDBACK_*",
     // domains with no Marble screen (MR-Upgrade §3): storefront, marketing, messaging, maintenance work, people and payroll,
     // insights, resource booking, support cases and warranty, work processes, the sales pipeline
     "COMMERCE_*",
