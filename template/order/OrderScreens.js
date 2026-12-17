@@ -178,8 +178,8 @@ function priceFrom(item) {
             ec.l10n.localize(source === "free" ? "free" : "entered") +
             (item.priceOverrideReason ? ": " + item.priceOverrideReason : "")
         )
-    if (source === "price-list" || item.priceListId) return ec.l10n.localize("price list")
-    if (item.priceRuleId) return ec.l10n.localize("price rule")
+    if (source === "price-list" || item.productPriceListId) return ec.l10n.localize("price list")
+    if (item.productPriceRuleId) return ec.l10n.localize("price rule")
     if (source === "list-price-fallback") return ec.l10n.localize("list")
     if (source === "product-price" || item.productPriceId) return ec.l10n.localize("price")
     // a service's own price (store-price, supplier-quote, award, external) by its name
@@ -585,7 +585,7 @@ const QUOTE_VERBS = {
     requestApproval: {service: "mantle.order.SalesApprovalServices.request#QuoteApproval", fields: ["note"]},
     decide: {
         service: "mantle.order.SalesApprovalServices.decide#Quote",
-        fields: ["salesApprovalPolicyId", "decision", "reason", "operationKey"]
+        fields: ["approvalPolicyId", "decision", "reason", "operationKey"]
     },
     send: {service: "mantle.order.SalesQuoteIssueServices.send#Quote", fields: ["note", "operationKey"]},
     withdraw: {service: "mantle.order.SalesQuoteIssueServices.withdraw#Quote", fields: ["reason"]},
@@ -654,9 +654,9 @@ function orderRulesInEffect(orderId) {
     if (!sellers.length) return false
     return (
         ec.entity
-            .find("mantle.sales.policy.SalesApprovalPolicy")
+            .find("mantle.approval.ApprovalPolicy")
             .condition("organizationPartyId", "in", Array.from(new Set(sellers)))
-            .condition("purposeEnumId", "SapOrder")
+            .condition("approvalKindEnumId", "SapOrder")
             .conditionDate("fromDate", "thruDate", ec.user.nowTimestamp)
             .disableAuthz()
             .count() > 0
@@ -690,7 +690,7 @@ function approvalOf(orderId, kind, statusId) {
     }
     if (!approval) return quote ? {quote, rows: [], open: 0} : null
     const rows = Array.from(approval.requirements || []).map(row => ({
-        salesApprovalPolicyId: row.salesApprovalPolicyId || (kind?.quote ? "default" : null),
+        approvalPolicyId: row.approvalPolicyId || (kind?.quote ? "default" : null),
         ruleText: row.ruleText || "",
         inputsText: row.inputsText || "",
         approverText: row.approverText || "",

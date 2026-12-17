@@ -244,7 +244,11 @@ const LEFT_OUT = [
     "QUALITY_VERIFY",
     "SUPPLY_PLAN_*"
 ]
+// and the sealed permissions (the effective list: the framework's, Mantle's and the apps' authz sealed-permission), which
+// only a holder grants and ADMIN alone holds by seed, as GIT_REPOSITORY_ADMIN, WIKI_ANY_HTML and PUBLIC_SITE_OPERATE
+const SEALED = new Set(Array.from(UserSecurityChecks.sealedPermissions() || []))
 const leftOut = id =>
+    SEALED.has(id) ||
     LEFT_OUT.some(rule =>
         rule.startsWith("*") ? id.endsWith(rule.slice(1)) : rule.endsWith("*") ? id.startsWith(rule.slice(0, -1)) : id === rule
     )
@@ -622,9 +626,13 @@ feature(
                         [
                             row.artifactGroupId,
                             row.authzTypeEnumId,
-                            (row.entityFilterSetIds || "")
-                                .split(",")
-                                .filter(id => id)
+                            Array.from(
+                                ec.entity
+                                    .find("moqui.security.CapabilityBundleArtifactFilter")
+                                    .condition({userGroupId: row.userGroupId, artifactGroupId: row.artifactGroupId})
+                                    .list()
+                            )
+                                .map(filter => filter.entityFilterSetId)
                                 .sort()
                                 .join(",")
                         ].join("|")
