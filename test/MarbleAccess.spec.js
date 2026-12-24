@@ -216,6 +216,9 @@ const LEFT_OUT = [
     "EDI_ADMIN",
     // the Feedback app's triage and administration (the feedback component), no Marble screen
     "FEEDBACK_*",
+    // making pictures and videos with the server's GPU or a paid model, which a site grants to whom it wants
+    "ImageGenerate",
+    "VideoGenerate",
     // domains with no Marble screen (MR-Upgrade §3): storefront, marketing, messaging, maintenance work, people and payroll,
     // insights, resource booking, support cases and warranty, work processes, the sales pipeline
     "COMMERCE_*",
@@ -236,6 +239,8 @@ const LEFT_OUT = [
     "SALES_IMPORT",
     "SALES_OPPORTUNITY_EDIT",
     "SALES_TEAM_MANAGE",
+    // the private notes of work items, which Marble's screens neither show nor write: a group that is to have them is given them
+    "RECORD_NOTE_PRIVATE_*",
     // the policy editors and planning BOSS has and Marble does not
     "PRODUCTION_POLICY_EDIT",
     "PURCHASE_POLICY_EDIT",

@@ -387,6 +387,12 @@ feature("an event the user organizes opens in EventDetail; another party's event
             }
         })
         signIn(ME.toLowerCase())
+        // its text is kept as written and shown escaped
+        const saved = request(
+            "apps/my/User/Calendar/EventDetail/updateEvent",
+            {workEffortId: "SPEC_MAR_EVT_ME", workEffortName: "Spec SPEC_MAR_EVT_ME", description: "Join at <https://example.com>"},
+            "post"
+        )
         const mine = request("apps/my/User/Calendar/EventDetail", {workEffortId: "SPEC_MAR_EVT_ME"}, null)
         const theirs = request("apps/my/User/Calendar/EventDetail", {workEffortId: "SPEC_MAR_EVT_OTHER"}, null)
         const renamed = request(
@@ -398,6 +404,8 @@ feature("an event the user organizes opens in EventDetail; another party's event
         const equipmentStatus =
             (mine.output.match(/<select name="statusId" id="EquipmentList_statusId_0"[^>]*>([\s\S]*?)<\/select>/) || [])[1] || ""
         return {
+            saved,
+            own: one("mantle.work.effort.WorkEffort", {workEffortId: "SPEC_MAR_EVT_ME"}),
             mine,
             theirs,
             renamed,
@@ -405,8 +413,11 @@ feature("an event the user organizes opens in EventDetail; another party's event
             other: one("mantle.work.effort.WorkEffort", {workEffortId: "SPEC_MAR_EVT_OTHER"})
         }
     },
-    then({mine, theirs, renamed, equipmentStatus, other}) {
+    then({saved, own, mine, theirs, renamed, equipmentStatus, other}) {
+        saved.errors == "" && own.description == "Join at <https://example.com>"
         mine.errors == "" && mine.output.includes("Spec SPEC_MAR_EVT_ME")
+        // its organizer has the form
+        mine.output.includes("updateEvent") && mine.output.includes("Join at &lt;https:")
         equipmentStatus.includes('value="WeaaAssigned" selected') && equipmentStatus.includes('value="WeaaArrived"')
         theirs.errors.includes("You are not a party to event SPEC_MAR_EVT_OTHER")
         !theirs.output.includes("Spec SPEC_MAR_EVT_OTHER")
@@ -471,6 +482,48 @@ feature("a confidential issue's task is not in My Tasks or Task Detail for a non
         !list.output.includes("Spec confidential task")
         detail.errors.includes("You are not a party to task")
         !detail.output.includes("Spec confidential task")
+    }
+})
+
+// My Account shows its own records whatever the user's rights, so what it may read is no measure of what they may know
+feature("a task of one's own that cannot be completed yet names none of the work that holds it open", {
+    when() {
+        const task = "SPEC_MAR_OWN_TASK"
+        sys(() => {
+            const work = (workEffortId, workEffortName, more) =>
+                make("mantle.work.effort.WorkEffort", {
+                    workEffortId,
+                    workEffortTypeEnumId: "WetTask",
+                    workEffortName,
+                    statusId: "WeInProgress",
+                    ownerPartyId: OTHER,
+                    ...more
+                })
+            work(task, "Spec own task", {})
+            work("SPEC_MAR_HOLD_1", "Spec hidden part", {parentWorkEffortId: task, visibilityEnumId: "WevRestricted"})
+            work("SPEC_MAR_HOLD_2", "Spec hidden blocker", {visibilityEnumId: "WevRestricted"})
+            call("create#mantle.work.effort.WorkEffortAssoc", {
+                workEffortId: task,
+                toWorkEffortId: "SPEC_MAR_HOLD_2",
+                workEffortAssocTypeEnumId: "WeatDependsOn"
+            })
+            make("mantle.work.effort.WorkEffortParty", {
+                workEffortId: task,
+                partyId: ME,
+                roleTypeId: "Assignee",
+                statusId: "WeptAssigned",
+                fromDate: 0
+            })
+        })
+        signIn(ME.toLowerCase())
+        const done = request("apps/my/User/Task/TaskDetail/setTaskStatus", {workEffortId: task, statusId: "WeComplete"}, "post")
+        signIn("john.doe")
+        return {done, statusId: one("mantle.work.effort.WorkEffort", {workEffortId: task}).statusId}
+    },
+    then({done, statusId}) {
+        done.errors.includes("It cannot be completed yet: other work on it is still open")
+        !/SPEC_MAR_HOLD|hidden|\d you may not see/.test(done.errors)
+        statusId == "WeInProgress"
     }
 })
 
